@@ -10,11 +10,29 @@ no desktop app.
 
 ## Install
 
+Needs Node 18+ and Python 3.10+.
+
 ```bash
-git clone https://github.com/raisulkhairi/cli-apispec.git
-pip install -e cli-apispec            # Python 3.10+, installs `cli-anything-apidog`
-mkdir -p ~/.claude/skills/cli-apispec && cp cli-apispec/SKILL.md ~/.claude/skills/cli-apispec/
+npx github:raisulkhairi/cli-apispec
 ```
+
+This installs two things:
+
+- the `cli-anything-apidog` command, in its own virtualenv
+  (`~/.local/share/cli-apispec/venv`) linked into `~/.local/bin`
+- the Claude Code skill, in `~/.claude/skills/cli-apispec/SKILL.md`
+
+Run the same command again to update.
+
+| Option | Effect |
+|---|---|
+| `--project` | Put the skill in `./.claude/skills` for the current project only |
+| `--skill-only` | Only copy SKILL.md |
+| `--cli-only` | Only install the command |
+| `--python PATH` | Use a specific Python 3.10+ interpreter |
+| `uninstall` | Remove the command, its virtualenv and the skill |
+
+For development: `git clone https://github.com/raisulkhairi/cli-apispec.git && pip install -e cli-apispec`.
 
 ## Example
 

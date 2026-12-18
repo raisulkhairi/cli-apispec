@@ -9,8 +9,8 @@ Local-only API design. The project is an OpenAPI file (.json/.yaml). Every mutat
 Always add `--json` (before the subcommand) for machine-readable output.
 
 ## Install
-`git clone https://github.com/raisulkhairi/cli-apispec.git && pip install -e cli-apispec` (Python 3.10+).
-Already installed here from `~/cli-anything-apidog/agent-harness`.
+`npx github:raisulkhairi/cli-apispec` installs the `cli-anything-apidog` command (Python 3.10+, own venv, linked into ~/.local/bin) and this skill.
+If the command is missing, run that, or `pip install -e` the repo.
 
 ## Commands
 Select the file with `-p FILE` before the subcommand, e.g. `cli-anything-apidog --json -p api.json endpoint list`.
