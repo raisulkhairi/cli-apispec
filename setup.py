@@ -18,5 +18,6 @@ setup(
     entry_points={"console_scripts": ["cli-anything-apidog=cli_anything.apidog.apidog_cli:main"]},
     package_data={"cli_anything.apidog": ["skills/*.md"]},
     include_package_data=True,
+    license="MIT",
     zip_safe=False,
 )

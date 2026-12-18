@@ -60,3 +60,7 @@ Round trip with Apidog: export OpenAPI from Apidog, edit here, import the file b
 ```bash
 pip install -e '.[dev]' && pytest -q
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).

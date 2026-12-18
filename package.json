@@ -20,5 +20,13 @@
     "type": "git",
     "url": "git+https://github.com/raisulkhairi/cli-apispec.git"
   },
-  "keywords": ["claude-code", "skill", "openapi", "apidog", "cli", "mock"]
+  "keywords": [
+    "claude-code",
+    "skill",
+    "openapi",
+    "apidog",
+    "cli",
+    "mock"
+  ],
+  "license": "MIT"
 }
