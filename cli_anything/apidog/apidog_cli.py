@@ -981,8 +981,7 @@ def docs_serve(host, port, ui, no_mock, plain, open_browser):
     url = f"http://{host}:{port}/"
     click.echo(f"Docs on {url}" + ("" if no_mock else f"  (mock: {url}mock)") + "  (Ctrl+C to stop)")
     if open_browser:
-        import webbrowser
-        webbrowser.open(url)
+        docs.open_browser(url)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

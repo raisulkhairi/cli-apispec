@@ -13,6 +13,30 @@ from .spec import dumps
 UIS = ("scalar", "swagger", "redoc")
 
 
+def open_browser(url: str) -> bool:
+    """webbrowser.open, but the launched browser does not inherit our stdout/stderr:
+    Chrome logs (e.g. 'ERROR:...zygote... Broken pipe') would otherwise land in the terminal/TUI."""
+    import os
+    import sys
+    import webbrowser
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+        saved = os.dup(1), os.dup(2)
+    except (OSError, ValueError):
+        return webbrowser.open(url)
+    devnull = os.open(os.devnull, os.O_WRONLY)
+    try:
+        os.dup2(devnull, 1)
+        os.dup2(devnull, 2)
+        return webbrowser.open(url)
+    finally:
+        os.dup2(saved[0], 1)
+        os.dup2(saved[1], 2)
+        for fd in (devnull, *saved):
+            os.close(fd)
+
+
 def _embed(spec: dict) -> str:
     # JSON is valid JS; escape '<' (no </script>, <!--) and U+2028/9 inside <script>.
     return (json.dumps(spec, ensure_ascii=False).replace("<", "\\u003c")

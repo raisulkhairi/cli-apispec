@@ -606,7 +606,6 @@ def create_flow(project: Project):
 # ── entry point ──────────────────────────────────────────────────────
 def open_docs(project: Project, state: dict):
     """Start the docs + mock server once (background thread) and open the browser."""
-    import webbrowser
     from .core import docs
     if not project.spec:
         raise ApidogError("No spec yet; create an API first")
@@ -617,7 +616,7 @@ def open_docs(project: Project, state: dict):
         port = server.server_address[1]
         docs.serve_in_thread(server)
         state["url"] = f"http://127.0.0.1:{port}/"
-    opened = webbrowser.open(state["url"])
+    opened = docs.open_browser(state["url"])
     notice(f" Docs on {state['url']}  (mock at {state['url']}mock, stops when you quit)"
            + ("" if opened else " - open it in your browser"), "ok")
 
