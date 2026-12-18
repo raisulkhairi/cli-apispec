@@ -11,14 +11,15 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 
 const SKILL = "cli-apispec";
-const BIN = "cli-anything-apidog";
+const BINS = ["cli-apispec", "cli-anything-apidog"]; // browser, editor
+const BIN = BINS[1];
 const PKG_DIR = path.resolve(__dirname, "..");
 const IS_WIN = process.platform === "win32";
 
 const HELP = `Usage: npx cli-apispec [command] [options]
 
 Commands:
-  install      Install the Python CLI and the Claude Code skill (default)
+  install      Install the cli-apispec and cli-anything-apidog commands and the skill (default)
   uninstall    Remove both
 
 Options:
@@ -113,14 +114,16 @@ function installCli(p, opts) {
     fs.rmSync(src, { recursive: true, force: true });
   }
 
-  const target = path.join(p.venvBin, IS_WIN ? `${BIN}.exe` : BIN);
-  if (!IS_WIN) {
-    fs.mkdirSync(p.binDir, { recursive: true });
-    const link = path.join(p.binDir, BIN);
-    fs.rmSync(link, { force: true });
-    fs.symlinkSync(target, link);
+  for (const name of BINS) {
+    const target = path.join(p.venvBin, IS_WIN ? `${name}.exe` : name);
+    if (!IS_WIN) {
+      fs.mkdirSync(p.binDir, { recursive: true });
+      const link = path.join(p.binDir, name);
+      fs.rmSync(link, { force: true });
+      fs.symlinkSync(target, link);
+    }
+    log(`✓ ${name} installed (${IS_WIN ? target : path.join(p.binDir, name)})`);
   }
-  log(`✓ ${BIN} installed (${IS_WIN ? target : path.join(p.binDir, BIN)})`);
 
   const onPath = (process.env.PATH || "").split(path.delimiter).map((d) => path.resolve(d));
   if (!onPath.includes(path.resolve(p.binDir))) {
@@ -135,13 +138,15 @@ function uninstall(p, opts) {
     log(`✓ Removed skill ${p.skillDir}`);
   }
   if (opts.cli) {
-    const link = path.join(p.binDir, BIN);
-    try {
-      // Only remove the link if it is ours (points into our venv).
-      if (!IS_WIN && fs.readlinkSync(link).startsWith(p.venv)) fs.rmSync(link, { force: true });
-    } catch (_) { /* not a symlink or missing */ }
+    for (const name of BINS) {
+      const link = path.join(p.binDir, name);
+      try {
+        // Only remove the link if it is ours (points into our venv).
+        if (!IS_WIN && fs.readlinkSync(link).startsWith(p.venv)) fs.rmSync(link, { force: true });
+      } catch (_) { /* not a symlink or missing */ }
+    }
     fs.rmSync(path.dirname(p.venv), { recursive: true, force: true });
-    log(`✓ Removed ${BIN} and ${path.dirname(p.venv)}`);
+    log(`✓ Removed ${BINS.join(", ")} and ${path.dirname(p.venv)}`);
   }
 }
 
@@ -152,7 +157,9 @@ function main() {
   if (opts.command === "uninstall") return uninstall(p, opts);
   if (opts.cli) installCli(p, opts);
   if (opts.skill) installSkill(p);
-  log(`\nDone. Try: ${BIN} --help` + (opts.skill ? `  (Claude Code picks up /${SKILL} in a new session)` : ""));
+  log(`\nDone. In a project folder run: cli-apispec   (browse/create APIs)` +
+      `\nEdit from scripts/agents: ${BIN} --help` +
+      (opts.skill ? `\nClaude Code picks up /${SKILL} in a new session.` : ""));
 }
 
 main();

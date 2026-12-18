@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="/cli-apispec — design and edit APIs offline on local OpenAPI 3.x files" width="100%">
+  <img src="assets/banner.svg" alt="/cli-apispec" width="100%">
 </p>
 
 # cli-anything-apidog

@@ -7,7 +7,7 @@ with open("cli_anything/apidog/README.md", encoding="utf-8") as fh:
 
 setup(
     name="cli-anything-apidog",
-    version="1.1.0",
+    version="1.2.0",
     description="Offline CLI harness for Apidog-style API design on local OpenAPI files",
     long_description=long_description,
     long_description_content_type="text/markdown",
@@ -15,7 +15,10 @@ setup(
     python_requires=">=3.10",
     install_requires=["click>=8.0.0", "prompt-toolkit>=3.0.0", "PyYAML>=6.0"],
     extras_require={"dev": ["pytest>=7.0.0"]},
-    entry_points={"console_scripts": ["cli-anything-apidog=cli_anything.apidog.apidog_cli:main"]},
+    entry_points={"console_scripts": [
+        "cli-anything-apidog=cli_anything.apidog.apidog_cli:main",
+        "cli-apispec=cli_anything.apidog.browse_ui:main",
+    ]},
     package_data={"cli_anything.apidog": ["skills/*.md"]},
     include_package_data=True,
     license="MIT",

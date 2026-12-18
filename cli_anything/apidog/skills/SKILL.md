@@ -9,7 +9,7 @@ Local-only API design. The project is an OpenAPI file (.json/.yaml). Every mutat
 Always add `--json` (before the subcommand) for machine-readable output.
 
 ## Install
-`npx cli-apispec` installs the `cli-anything-apidog` command (Python 3.10+, own venv, linked into ~/.local/bin) and this skill.
+`npx cli-apispec` installs the `cli-anything-apidog` editor, the `cli-apispec` browser (Python 3.10+, own venv, linked into ~/.local/bin) and this skill.
 If the command is missing, run that, or `pip install -e` the repo.
 
 ## Commands
@@ -40,6 +40,13 @@ Select the file with `-p FILE` before the subcommand, e.g. `cli-anything-apidog 
 - RESPONSE: `code:description[:BODY]`; the description may contain `:`.
 
 Example: `-f 'email:string:required:format=email' -f 'role:string:enum=admin|user:default=user' -P 'limit:query:integer:min=1:max=100:default=20'`
+
+## Reading a project's API
+`cli-apispec` (no args) is an interactive menu for humans; tell the user to run it to browse or create APIs.
+For yourself use the non-interactive forms, run in the project root (finds openapi.yaml, swagger.json, docs/openapi.yaml, ...):
+- `cli-apispec --list` -> `GET    - /products [200, 404]` plus `200 - description` per response
+- `cli-apispec --detail METHOD PATH CODE` -> URL, params, headers (auth), body sample, response sample, curl
+- add `-p FILE` to pick the spec
 
 ## Agent workflow
 1. `project new` -> `schema add` models first -> `endpoint add` referencing them.

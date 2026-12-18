@@ -3,6 +3,7 @@
 ## Test Inventory
 - `test_core.py`: 36 unit tests (spec, endpoints, schemas, validate, convert, mock)
 - `test_cli.py`: 9 CliRunner tests (end-to-end through the real CLI)
+- `test_browse.py`: 13 tests (spec discovery, list/detail, wizard helpers, TUI driven by piped keystrokes)
 
 ## Unit plan
 - spec: new/save/load round trip (json + yaml), atomic save, undo/redo, bad file errors
