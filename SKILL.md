@@ -9,7 +9,7 @@ Local-only API design. The project is an OpenAPI file (.json/.yaml). Every mutat
 Always add `--json` (before the subcommand) for machine-readable output.
 
 ## Install
-`npx github:raisulkhairi/cli-apispec` installs the `cli-anything-apidog` command (Python 3.10+, own venv, linked into ~/.local/bin) and this skill.
+`npx cli-apispec` installs the `cli-anything-apidog` command (Python 3.10+, own venv, linked into ~/.local/bin) and this skill.
 If the command is missing, run that, or `pip install -e` the repo.
 
 ## Commands

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Installer for the cli-apispec Claude Code skill and its Python CLI.
-//   npx github:raisulkhairi/cli-apispec [install] [--project] [--skill-only|--cli-only]
-//   npx github:raisulkhairi/cli-apispec uninstall [--project]
+//   npx cli-apispec [install] [--project] [--skill-only|--cli-only]
+//   npx cli-apispec uninstall [--project]
 // No npm dependencies: Node 18+ and Python 3.10+ only.
 "use strict";
 
@@ -15,7 +15,7 @@ const BIN = "cli-anything-apidog";
 const PKG_DIR = path.resolve(__dirname, "..");
 const IS_WIN = process.platform === "win32";
 
-const HELP = `Usage: npx github:raisulkhairi/cli-apispec [command] [options]
+const HELP = `Usage: npx cli-apispec [command] [options]
 
 Commands:
   install      Install the Python CLI and the Claude Code skill (default)

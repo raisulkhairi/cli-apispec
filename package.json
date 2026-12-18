@@ -28,5 +28,10 @@
     "cli",
     "mock"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "homepage": "https://github.com/raisulkhairi/cli-apispec#readme"
 }
