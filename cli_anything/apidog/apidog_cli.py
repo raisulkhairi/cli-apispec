@@ -1086,7 +1086,7 @@ def repl():
     global _repl
     from cli_anything.apidog.utils.repl_skin import ReplSkin
     _repl = True
-    skin = ReplSkin("apidog", version="1.3.0")
+    skin = ReplSkin("apidog", version="1.3.1")
     skin.print_banner()
     pt = skin.create_prompt_session()
     while True:
