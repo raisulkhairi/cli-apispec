@@ -93,6 +93,22 @@ def validate(spec: dict) -> dict:
     for where in bad_arrays:
         errors.append(f"{where}: array schema has no 'items'")
 
+    schemes = spec.get("components", {}).get("securitySchemes", {})
+    holders = [("global", spec)] + [(f"{m} {p}", op) for m, p, op in iter_operations(spec)]
+    for where, holder in holders:
+        for req in holder.get("security", []) or []:
+            for name in req if isinstance(req, dict) else []:
+                if name not in schemes:
+                    errors.append(f"{where}: security scheme '{name}' is not defined")
+
+    for method, path, op in iter_operations(spec):
+        medias = list(op.get("requestBody", {}).get("content", {}).items())
+        for code, r in op.get("responses", {}).items():
+            medias += list((r.get("content") or {}).items()) if isinstance(r, dict) else []
+        for ct, media in medias:
+            if isinstance(media, dict) and "example" in media and "examples" in media:
+                errors.append(f"{method} {path} {ct}: has both 'example' and 'examples'")
+
     for name in spec.get("components", {}).get("schemas", {}):
         if used_by(spec, name) == 0:
             warnings.append(f"Schema '{name}' is never referenced")

@@ -81,8 +81,27 @@ def _match(spec: dict, method: str, req_path: str):
     return best[1:] if best else None
 
 
-def respond(spec: dict, method: str, req_path: str, status: Optional[str] = None) -> dict:
-    """Compute the mock response for a request without any network."""
+def _body_for(spec: dict, content: dict, smart: bool, seed, example: Optional[str]):
+    """Body for one media type: a named example, the example, else a sample/fake value."""
+    examples = content.get("examples") or {}
+    if example:
+        if example not in examples:
+            raise ApidogError(f"No example '{example}' (have: {', '.join(examples) or 'none'})")
+        return examples[example].get("value")
+    if "example" in content:
+        return content["example"]
+    if smart and content.get("schema"):
+        from .fake import Faker, generate
+        return generate(spec, content["schema"], Faker(seed))
+    if examples:
+        return next(iter(examples.values())).get("value")
+    return sample_from_schema(spec, content.get("schema", {}))
+
+
+def respond(spec: dict, method: str, req_path: str, status: Optional[str] = None,
+            smart: bool = False, seed=None, example: Optional[str] = None) -> dict:
+    """Compute the mock response for a request without any network. smart=True fills
+    in realistic fake data (names, emails, dates...) instead of placeholder values."""
     req_path = req_path.split("?")[0]
     if method.upper() not in [m.upper() for m in HTTP_METHODS]:
         raise ApidogError(f"Invalid method: {method}")
@@ -93,11 +112,10 @@ def respond(spec: dict, method: str, req_path: str, status: Optional[str] = None
     responses = op.get("responses", {})
     code = status or next((c for c in responses if c.startswith("2")), None) or next(iter(responses), "200")
     resp = responses.get(code, {})
-    content = resp.get("content", {}).get("application/json")
+    content = next((v for k, v in resp.get("content", {}).items() if "json" in k), None)
     body = None
     if content:
-        body = content["example"] if "example" in content else \
-            sample_from_schema(spec, content.get("schema", {}))
+        body = _body_for(spec, content, smart, seed, example)
     try:
         status_int = int(code)
     except ValueError:
@@ -105,20 +123,43 @@ def respond(spec: dict, method: str, req_path: str, status: Optional[str] = None
     return {"status": status_int, "body": body, "path": tpl, "params": params}
 
 
-def make_server(spec: dict, host: str = "127.0.0.1", port: int = 4010) -> ThreadingHTTPServer:
+def make_server(spec: dict, host: str = "127.0.0.1", port: int = 4010, smart: bool = False,
+                seed=None, prefix: str = "") -> ThreadingHTTPServer:
+    """Headers: X-Mock-Status picks a code, X-Mock-Example a named example,
+    X-Mock-Seed fixes the fake data. An unknown example gives a 400."""
     class Handler(BaseHTTPRequestHandler):
         def _handle(self):
             length = int(self.headers.get("Content-Length") or 0)
             if length:
                 self.rfile.read(length)
-            result = respond(spec, self.command, self.path, self.headers.get("X-Mock-Status"))
+            if self.command == "OPTIONS" and self.headers.get("Access-Control-Request-Method"):
+                self.send_response(204)
+                self._cors()
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            path = self.path
+            if prefix and path.startswith(prefix):
+                path = path[len(prefix):] or "/"
+            try:
+                result = respond(spec, self.command, path, self.headers.get("X-Mock-Status"),
+                                 smart, self.headers.get("X-Mock-Seed", seed),
+                                 self.headers.get("X-Mock-Example"))
+            except ApidogError as e:
+                result = {"status": 400, "body": {"error": str(e)}}
             payload = b"" if result["body"] is None else json.dumps(result["body"]).encode()
             self.send_response(result["status"])
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))
+            self._cors()
             self.end_headers()
             if self.command != "HEAD":
                 self.wfile.write(payload)
+
+        def _cors(self):
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "*")
+            self.send_header("Access-Control-Allow-Headers", "*")
 
         do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = do_OPTIONS = _handle
 

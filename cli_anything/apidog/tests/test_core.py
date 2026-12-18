@@ -362,3 +362,10 @@ def test_set_and_remove_response(api):
         E.remove_response(api, "post", "/pets", "201")          # last one
     with pytest.raises(ApidogError):
         E.remove_response(api, "post", "/pets", "418")
+
+
+def test_number_example_keeps_integers(api):
+    SC.add(api, "Price", ["amount:number:example=59000:min=0", "rate:number:example=1.5"])
+    p = api["components"]["schemas"]["Price"]["properties"]
+    assert p["amount"]["example"] == 59000 and isinstance(p["amount"]["example"], int)
+    assert p["rate"]["example"] == 1.5

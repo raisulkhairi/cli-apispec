@@ -17,6 +17,7 @@ import sys
 import click
 from prompt_toolkit import PromptSession, print_formatted_text
 from prompt_toolkit.application import Application, get_app
+from prompt_toolkit.filters import to_filter
 from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.key_binding import KeyBindings
 from prompt_toolkit.layout import HSplit, Layout, Window
@@ -35,7 +36,7 @@ IO: dict = {}
 STYLE = Style.from_dict({
     "title": "bold",
     "dim": "#7f848e",
-    "selected": "bg:#2c313a bold",
+    "row-active": "noreverse bg:#2c313a bold",  # not "selected": built-in, means reverse
     "pointer": "#61afef bold",
     "filter": "#e5c07b",
     "get": "#61afef bold", "post": "#98c379 bold", "put": "#e5c07b bold",
@@ -115,8 +116,8 @@ def select(title: str, items: list, subtitle: str = "", index: int = 0,
             out.append(("class:dim", f"   ↑ {start} more\n"))
         for i in shown:
             if i == state["cursor"]:
-                out.append(("class:selected class:pointer", " ❯ "))
-                out += _fragments(items[i], "class:selected")
+                out.append(("class:row-active class:pointer", " ❯ "))
+                out += _fragments(items[i], "class:row-active")
             else:
                 out.append(("", "   "))
                 out += _fragments(items[i])
@@ -200,7 +201,7 @@ def select(title: str, items: list, subtitle: str = "", index: int = 0,
         elif ch in "jk":
             move(1 if ch == "j" else -1)
 
-    app = Application(layout=Layout(Window(FormattedTextControl(render), wrap_lines=False)),
+    app = Application(layout=Layout(Window(FormattedTextControl(render), wrap_lines=False, always_hide_cursor=True)),
                       key_bindings=kb, style=STYLE, full_screen=False, erase_when_done=True,
                       **IO)
     app.ttimeoutlen = 0.05
@@ -251,6 +252,7 @@ def text(label: str, default: str = "", check=None, allow_empty: bool = False,
 
 def pager(body: str, hint: str = "↑↓ PgUp/PgDn scroll · Esc/Enter/q back"):
     area = TextArea(text=body, read_only=True, scrollbar=True, focusable=True, wrap_lines=False)
+    area.window.always_hide_cursor = to_filter(True)  # scrolls with the keys, no visible caret
     kb = KeyBindings()
 
     @kb.add("escape", eager=True)
@@ -602,20 +604,41 @@ def create_flow(project: Project):
 
 
 # ── entry point ──────────────────────────────────────────────────────
+def open_docs(project: Project, state: dict):
+    """Start the docs + mock server once (background thread) and open the browser."""
+    import webbrowser
+    from .core import docs
+    if not project.spec:
+        raise ApidogError("No spec yet; create an API first")
+    if "url" not in state:
+        path = project.path
+        server = docs.make_server(project.spec, "127.0.0.1", 0,
+                                  spec_loader=lambda: spec_mod.load(path))
+        port = server.server_address[1]
+        docs.serve_in_thread(server)
+        state["url"] = f"http://127.0.0.1:{port}/"
+    opened = webbrowser.open(state["url"])
+    notice(f" Docs on {state['url']}  (mock at {state['url']}mock, stops when you quit)"
+           + ("" if opened else " - open it in your browser"), "ok")
+
+
 def run_menu(project: Project):
-    index = 0
+    index, docs_state = 0, {}
     while True:
         count = len(list(iter_operations(project.spec))) if project.spec else 0
-        options = ["Create API", f"List API ({count})", "Quit"]
+        options = ["Create API", f"List API ({count})", "Open docs in browser", "Quit"]
         try:
             index = select(f"cli-apispec · {project.name}", options, index=index,
                            hint="↑↓ move · Enter select · q quit")
         except Back:
             return
-        if index == 2:
+        if index == 3:
             return
         try:
-            (create_flow if index == 0 else list_flow)(project)
+            if index == 2:
+                open_docs(project, docs_state)
+            else:
+                (create_flow if index == 0 else list_flow)(project)
         except ApidogError as e:
             notice(f" {e}", "err")
         project.reload()

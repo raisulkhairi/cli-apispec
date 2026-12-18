@@ -1,6 +1,7 @@
 """components.schemas editing."""
 
 import json
+import re
 from typing import Optional
 
 from .spec import ApidogError
@@ -106,7 +107,8 @@ def _coerce(value: str, typ: Optional[str]):
             raise ApidogError(f"'{value}' is not an integer")
     if typ == "number":
         try:
-            return float(value)
+            num = float(value)
+            return int(num) if re.fullmatch(r"[+-]?\d+", value.strip()) else num
         except ValueError:
             raise ApidogError(f"'{value}' is not a number")
     if typ == "boolean":
@@ -169,11 +171,40 @@ def parse_field(text: str) -> tuple:
     return name, apply_attrs(type_schema(typ), attrs), required
 
 
+def _object(fields) -> dict:
+    props, req = {}, []
+    for f in fields:
+        fname, fs, required = parse_field(f)
+        props[fname] = fs
+        if required:
+            req.append(fname)
+    sch = {"type": "object", "properties": props}
+    if req:
+        sch["required"] = req
+    return sch
+
+
+def _member(spec: dict, text: str) -> dict:
+    """A composition member: a schema name ('Cat'), '$Cat' or a plain type."""
+    if text in _schemas(spec):
+        return {"$ref": f"#/components/schemas/{text}"}
+    sch = type_schema(text)
+    target = sch.get("$ref", "")
+    if target and target.rsplit("/", 1)[-1] not in _schemas(spec):
+        raise ApidogError(f"Unknown schema '{text}'")
+    return sch
+
+
 def add(spec: dict, name: str, fields=(), json_def: Optional[str] = None,
-        description: str = "", force: bool = False) -> dict:
+        description: str = "", force: bool = False, one_of=(), any_of=(), all_of=(),
+        discriminator: Optional[str] = None) -> dict:
+    """Object from fields, raw JSON, or a composition:
+    one_of/any_of = alternatives, all_of = the listed schemas plus the given fields."""
     schemas = _schemas(spec)
     if name in schemas and not force:
         raise ApidogError(f"Schema exists: {name} (use --force to replace)")
+    if sum(bool(x) for x in (json_def, one_of, any_of, all_of)) > 1:
+        raise ApidogError("Use only one of --json-def, --one-of, --any-of, --all-of")
     if json_def:
         try:
             sch = json.loads(json_def)
@@ -181,20 +212,80 @@ def add(spec: dict, name: str, fields=(), json_def: Optional[str] = None,
             raise ApidogError(f"Invalid schema JSON: {e}")
         if not isinstance(sch, dict):
             raise ApidogError("Schema JSON must be an object")
+    elif one_of or any_of:
+        if fields:
+            raise ApidogError("--one-of/--any-of take no --field (put fields in the member schemas)")
+        members = one_of or any_of
+        if len(members) < 2:
+            raise ApidogError("Give at least two alternatives")
+        sch = {"oneOf" if one_of else "anyOf": [_member(spec, m) for m in members]}
+    elif all_of:
+        sch = {"allOf": [_member(spec, m) for m in all_of]}
+        if fields:
+            sch["allOf"].append(_object(fields))
     else:
-        props, req = {}, []
-        for f in fields:
-            fname, fs, required = parse_field(f)
-            props[fname] = fs
-            if required:
-                req.append(fname)
-        sch = {"type": "object", "properties": props}
-        if req:
-            sch["required"] = req
+        sch = _object(fields)
+    if discriminator:
+        alts = sch.get("oneOf") or sch.get("anyOf")
+        if not alts:
+            raise ApidogError("--discriminator needs --one-of or --any-of")
+        mapping = {}
+        for m in alts:
+            if "$ref" not in m:
+                raise ApidogError("--discriminator needs schema names as alternatives")
+            target = m["$ref"].rsplit("/", 1)[-1]
+            props = schemas[target].get("properties", {})
+            if discriminator not in props:
+                raise ApidogError(f"Schema '{target}' has no property '{discriminator}'")
+            enum = props[discriminator].get("enum")
+            key = str(enum[0]) if enum and len(enum) == 1 else target
+            mapping[key] = m["$ref"]
+        sch["discriminator"] = {"propertyName": discriminator, "mapping": mapping}
     if description:
         sch["description"] = description
     schemas[name] = sch
     return sch
+
+
+def _object_target(spec: dict, name: str) -> dict:
+    """The object a field edit applies to: the schema, or the inline object of an allOf."""
+    sch = get(spec, name)
+    if "allOf" in sch:
+        inline = next((p for p in sch["allOf"] if "$ref" not in p), None)
+        if inline is None:
+            inline = {"type": "object", "properties": {}}
+            sch["allOf"].append(inline)
+        return inline
+    if "oneOf" in sch or "anyOf" in sch or sch.get("type", "object") != "object":
+        raise ApidogError(f"Schema '{name}' is not an object; edit its member schemas instead")
+    return sch
+
+
+def set_field(spec: dict, name: str, text: str) -> dict:
+    """Add a field, or replace the one with the same name."""
+    target = _object_target(spec, name)
+    fname, fs, required = parse_field(text)
+    target.setdefault("properties", {})[fname] = fs
+    req = [r for r in target.get("required", []) if r != fname]
+    if required:
+        req.append(fname)
+    if req:
+        target["required"] = req
+    else:
+        target.pop("required", None)
+    return fs
+
+
+def remove_field(spec: dict, name: str, field: str):
+    target = _object_target(spec, name)
+    if field not in target.get("properties", {}):
+        raise ApidogError(f"Schema '{name}' has no field '{field}'")
+    del target["properties"][field]
+    req = [r for r in target.get("required", []) if r != field]
+    if req:
+        target["required"] = req
+    else:
+        target.pop("required", None)
 
 
 def remove(spec: dict, name: str, force: bool = False):

@@ -1,6 +1,6 @@
 {
   "name": "cli-apispec",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Claude Code skill + offline CLI for designing APIs on local OpenAPI 3.x files (the format Apidog imports/exports)",
   "bin": {
     "cli-apispec": "bin/cli-apispec.js"
